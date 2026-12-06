@@ -1,4 +1,6 @@
+import { Buffer } from 'buffer'
 import fs from 'fs'
+import zlib from 'zlib'
 import { parquetRead, toJson } from 'hyparquet'
 import { describe, expect, it } from 'vitest'
 import { gunzip } from '../src/gzip.js'
@@ -12,9 +14,9 @@ describe('gzip compressor', () => {
   })
 
   it('read empty gzip block', () => {
-    const input = new Uint8Array([31, 139, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+    const input = zlib.gzipSync(new Uint8Array(0))
     const output = new Uint8Array(0)
-    gunzip(input, output)
+    expect(gunzip(input, output)).toEqual(output)
   })
 
   it('read gzip block', () => {
@@ -108,5 +110,49 @@ describe('gzip compressor', () => {
 
     const output = gunzip(input)
     expect(output).toEqual(expected)
+  })
+
+  it('raw deflate stream with stored blocks (from iceberg-go avro)', () => {
+    const b64 = 'FM7BTcQwEEBR4y7oYIU0mWSTdbKhGseeeCMcjWVPkCiDLqgACbjTCZw4IXHissrx61/ei76IpDIiFuFsA1WBOUSyaSmV4xWLjRCIIVNiECoC0+YeSPaBkpcUqeBKYr0Vi55S5Cdo+vPJNH3bn4/dcGqPdV1DQzR5M3gwjgbo5qYFa0wHrvU0z109m87B2lT2MfPP+41SWn+//X58fv3939/tpbTSh107IqYtx4pzQO9Q9KHYuLLfIo2IYZHLNlVOvT7fKqW0ugYAAP//'
+    const input = new Uint8Array(Buffer.from(b64, 'base64'))
+    const expected = new Uint8Array(zlib.inflateRawSync(input))
+    expect(expected.length).toBe(227)
+    expect(gunzip(input)).toEqual(expected)
+  })
+
+  it('raw deflate stream with only stored blocks', () => {
+    const data = new Uint8Array(100000).map((_, i) => i * 7919 % 251)
+    const input = new Uint8Array(zlib.deflateRawSync(data, { level: 0 }))
+    expect(gunzip(input)).toEqual(data)
+  })
+
+  it('short raw deflate stream', () => {
+    const input = new Uint8Array(zlib.deflateRawSync(new Uint8Array([1, 2, 3])))
+    expect(input.length).toBeLessThan(8)
+    expect(gunzip(input)).toEqual(new Uint8Array([1, 2, 3]))
+  })
+
+  it('concatenated gzip members with unknown length', () => {
+    const a = new Uint8Array(200000).map((_, i) => i % 13)
+    const b = new Uint8Array(300000).map((_, i) => i * 31 % 17)
+    const input = new Uint8Array(Buffer.concat([zlib.gzipSync(a), zlib.gzipSync(b)]))
+    const expected = new Uint8Array(Buffer.concat([a, b]))
+    expect(gunzip(input)).toEqual(expected)
+    expect(gunzip(input, new Uint8Array(500000))).toEqual(expected)
+  })
+
+  it('rejects a truncated gzip footer', () => {
+    const member = zlib.gzipSync(new Uint8Array([1, 2, 3]))
+    for (let missing = 1; missing <= 8; missing++) {
+      const input = member.subarray(0, member.length - missing)
+      expect(() => gunzip(input)).toThrow('unexpected EOF')
+      expect(() => gunzip(input, new Uint8Array(3))).toThrow('unexpected EOF')
+    }
+  })
+
+  it('ignore trailing data after gzip member', () => {
+    const data = new Uint8Array([11, 11, 22, 33])
+    const input = new Uint8Array(Buffer.concat([zlib.gzipSync(data), new Uint8Array(16)]))
+    expect(gunzip(input)).toEqual(data)
   })
 })
