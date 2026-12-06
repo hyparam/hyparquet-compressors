@@ -7,6 +7,17 @@ import { gunzip } from '../src/gzip.js'
 import { compressors } from '../src/index.js'
 
 describe('gzip compressor', () => {
+  it('grows the output within a single literal-only Huffman block', () => {
+    const length = 140000
+    // Final fixed block, repeated literal A, then the seven-bit end code.
+    const input = new Uint8Array(length + 2)
+    input[0] = 0x73
+    input.fill(0x74, 1, length)
+    input[length] = 0x04
+    const expected = Buffer.alloc(length, 65)
+    expect(expected.equals(gunzip(input))).toBe(true)
+  })
+
   it('read empty gzip data', () => {
     const input = new Uint8Array(0)
     const output = new Uint8Array(0)
