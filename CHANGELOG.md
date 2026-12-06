@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.1.4]
+ - Grow the output buffer for deflate literals (#6)
+ - Fix gunzip on raw deflate with stored blocks (#4)
+
 ## [1.1.3]
  - Fix gzip FEXTRA length offset (#3)
 
