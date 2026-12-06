@@ -74,6 +74,7 @@ export function gunzip(input, output, inputIndex = 0, outputIndex = 0) {
       out.set(old)
     }
   }
+  ensureSize(outputIndex)
 
   // loop over gzip members
   while (inputIndex < input.length) {
@@ -166,7 +167,6 @@ export function gunzip(input, output, inputIndex = 0, outputIndex = 0) {
         if (pos > totalBits) throw new Error('unexpected EOF')
       }
 
-      ensureSize(outputIndex + 131072) // max chunk size?
       const lms = (1 << lengthBits) - 1
       const dms = (1 << distBits) - 1
       for (;;) {
@@ -176,8 +176,10 @@ export function gunzip(input, output, inputIndex = 0, outputIndex = 0) {
         pos += code & 15
         if (pos > totalBits) throw new Error('unexpected EOF')
         if (!code) throw new Error('invalid length/literal')
-        if (sym < 256) out[outputIndex++] = sym
-        else if (sym === 256) {
+        if (sym < 256) {
+          if (outputIndex >= out.length) ensureSize(outputIndex + 1)
+          out[outputIndex++] = sym
+        } else if (sym === 256) {
           lengthMap = undefined
           break
         } else {
@@ -208,7 +210,6 @@ export function gunzip(input, output, inputIndex = 0, outputIndex = 0) {
           for (; outputIndex < end; outputIndex++) out[outputIndex] = out[outputIndex - dt]
         }
       }
-      if (lengthMap) final = 1
     } while (!final)
 
 

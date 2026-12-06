@@ -7,6 +7,39 @@ import { gunzip } from '../src/gzip.js'
 import { compressors } from '../src/index.js'
 
 describe('gzip compressor', () => {
+  it('grows the output within a single literal-only Huffman block', () => {
+    const length = 140000
+    // Final fixed block, repeated literal A, then the seven-bit end code.
+    const input = new Uint8Array(length + 2)
+    input[0] = 0x73
+    input.fill(0x74, 1, length)
+    input[length] = 0x04
+    const output = gunzip(input)
+    expect(output.length).toBe(length)
+    expect(output).toEqual(new Uint8Array(length).fill(65))
+  })
+
+  it('grows the output when outputIndex starts beyond the initial buffer', () => {
+    const length = 3000
+    const outputIndex = 2000
+    // Final fixed block, repeated literal A, then the seven-bit end code.
+    const input = new Uint8Array(length + 2)
+    input[0] = 0x73
+    input.fill(0x74, 1, length)
+    input[length] = 0x04
+    const expected = new Uint8Array(outputIndex + length)
+    expected.fill(65, outputIndex)
+    expect(gunzip(input, undefined, 0, outputIndex)).toEqual(expected)
+  })
+
+  it('keeps the output length at outputIndex when nothing is emitted', () => {
+    const expected = new Uint8Array(2000)
+    // empty final fixed block
+    expect(gunzip(new Uint8Array([0x03, 0x00]), undefined, 0, 2000)).toEqual(expected)
+    // empty input
+    expect(gunzip(new Uint8Array(0), undefined, 0, 2000)).toEqual(expected)
+  })
+
   it('read empty gzip data', () => {
     const input = new Uint8Array(0)
     const output = new Uint8Array(0)
