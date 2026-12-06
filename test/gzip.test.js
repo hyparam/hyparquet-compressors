@@ -14,8 +14,9 @@ describe('gzip compressor', () => {
     input[0] = 0x73
     input.fill(0x74, 1, length)
     input[length] = 0x04
-    const expected = Buffer.alloc(length, 65)
-    expect(expected.equals(gunzip(input))).toBe(true)
+    const output = gunzip(input)
+    expect(output.length).toBe(length)
+    expect(output).toEqual(new Uint8Array(length).fill(65))
   })
 
   it('grows the output when outputIndex starts beyond the initial buffer', () => {

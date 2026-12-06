@@ -209,7 +209,6 @@ export function gunzip(input, output, inputIndex = 0, outputIndex = 0) {
           for (; outputIndex < end; outputIndex++) out[outputIndex] = out[outputIndex - dt]
         }
       }
-      if (lengthMap) final = 1
     } while (!final)
 
 
