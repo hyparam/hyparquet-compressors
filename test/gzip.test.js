@@ -32,6 +32,14 @@ describe('gzip compressor', () => {
     expect(gunzip(input, undefined, 0, outputIndex)).toEqual(expected)
   })
 
+  it('keeps the output length at outputIndex when nothing is emitted', () => {
+    const expected = new Uint8Array(2000)
+    // empty final fixed block
+    expect(gunzip(new Uint8Array([0x03, 0x00]), undefined, 0, 2000)).toEqual(expected)
+    // empty input
+    expect(gunzip(new Uint8Array(0), undefined, 0, 2000)).toEqual(expected)
+  })
+
   it('read empty gzip data', () => {
     const input = new Uint8Array(0)
     const output = new Uint8Array(0)

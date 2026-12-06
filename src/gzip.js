@@ -74,6 +74,7 @@ export function gunzip(input, output, inputIndex = 0, outputIndex = 0) {
       out.set(old)
     }
   }
+  ensureSize(outputIndex)
 
   // loop over gzip members
   while (inputIndex < input.length) {
