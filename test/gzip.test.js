@@ -18,6 +18,19 @@ describe('gzip compressor', () => {
     expect(expected.equals(gunzip(input))).toBe(true)
   })
 
+  it('grows the output when outputIndex starts beyond the initial buffer', () => {
+    const length = 3000
+    const outputIndex = 2000
+    // Final fixed block, repeated literal A, then the seven-bit end code.
+    const input = new Uint8Array(length + 2)
+    input[0] = 0x73
+    input.fill(0x74, 1, length)
+    input[length] = 0x04
+    const expected = new Uint8Array(outputIndex + length)
+    expected.fill(65, outputIndex)
+    expect(gunzip(input, undefined, 0, outputIndex)).toEqual(expected)
+  })
+
   it('read empty gzip data', () => {
     const input = new Uint8Array(0)
     const output = new Uint8Array(0)

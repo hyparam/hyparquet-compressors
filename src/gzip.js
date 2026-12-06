@@ -176,7 +176,7 @@ export function gunzip(input, output, inputIndex = 0, outputIndex = 0) {
         if (pos > totalBits) throw new Error('unexpected EOF')
         if (!code) throw new Error('invalid length/literal')
         if (sym < 256) {
-          if (outputIndex === out.length) ensureSize(outputIndex + 1)
+          if (outputIndex >= out.length) ensureSize(outputIndex + 1)
           out[outputIndex++] = sym
         } else if (sym === 256) {
           lengthMap = undefined
