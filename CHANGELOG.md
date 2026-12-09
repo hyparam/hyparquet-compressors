@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.1.5]
+ - Fix lz4 decoding of an empty block (#7)
+
 ## [1.1.4]
  - Grow the output buffer for deflate literals (#6)
  - Fix gunzip on raw deflate with stored blocks (#4)
