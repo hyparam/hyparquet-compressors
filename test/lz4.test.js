@@ -34,6 +34,16 @@ describe('lz4 compressor', () => {
     expect(decompressLz4(framed, expected.length)).toEqual(expected)
   })
 
+  it('decodes an empty block', () => {
+    // The reference encoder writes empty input as one token with no literals.
+    // Writers emit it for the empty dictionary page of an all-null column.
+    const block = Uint8Array.from([0])
+    expect(decompressLz4Raw(block, 0)).toEqual(new Uint8Array(0))
+    expect(decompressLz4(block, 0)).toEqual(new Uint8Array(0))
+    const framed = Uint8Array.from([0, 0, 0, 0, 0, 0, 0, 1, 0])
+    expect(decompressLz4(framed, 0)).toEqual(new Uint8Array(0))
+  })
+
   it('read lz4 compressed parquet file hadoop_lz4_compressed', async () => {
     const buffer = fs.readFileSync('test/files/hadoop_lz4_compressed.parquet')
     const file = new Uint8Array(buffer).buffer

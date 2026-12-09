@@ -67,8 +67,9 @@ function lz4basic(input, output, outputIndex) {
       output.set(input.subarray(i, i + literals), len)
       len += literals
       i += literals
-      if (i >= input.length) return len - outputIndex
     }
+    // the last sequence has no match, and may have no literals
+    if (i >= input.length) return len - outputIndex
 
     const offset = input[i++] | input[i++] << 8
     if (!offset || offset > len) {
