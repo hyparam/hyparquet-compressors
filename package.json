@@ -22,6 +22,14 @@
     "url": "git+https://github.com/hyparam/hyparquet-compressors.git"
   },
   "main": "src/index.js",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "node": "./src/node.js",
+      "default": "./src/index.js"
+    },
+    "./*": "./*"
+  },
   "files": [
     "src"
   ],

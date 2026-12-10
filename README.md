@@ -19,7 +19,7 @@ It is designed to be used with [hyparquet](https://github.com/hyparam/hyparquet)
 
 By default, hyparquet only supports `uncompressed` and `snappy` compressed files (the most common parquet compression codecs). The `hyparquet-compressors` package extends support for all legal parquet compression formats.
 
-`hyparquet-compressors` works in both node.js and the browser. Uses js and wasm packages, no system dependencies.
+`hyparquet-compressors` works in both node.js and the browser. On Node.js, the exported `compressors` map uses native Gzip, Brotli, and Zstd decompression wherever the runtime provides it. Each codec falls back independently to its JavaScript decoder. Browsers use the JavaScript and WASM implementations.
 
 ## Hyparquet
 
