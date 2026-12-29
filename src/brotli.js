@@ -54,7 +54,8 @@ export function decompressBrotli(input, outputLength) {
   const brotliInput = new BrotliInput(input)
   const brotliOutput = new BrotliOutput(output)
   brotli(brotliInput, brotliOutput)
-  return output
+  // the buffer is replaced if the data is longer than outputLength
+  return brotliOutput.buffer
 }
 
 /**
@@ -110,12 +111,6 @@ function brotli(input, output) {
 
     const _out = decodeMetaBlockLength(br)
     let meta_block_remaining_len = _out.meta_block_length
-    if (pos + meta_block_remaining_len > output.buffer.length) {
-      // We need to grow the output buffer to fit the additional data
-      const tmp = new Uint8Array( pos + meta_block_remaining_len )
-      tmp.set( output.buffer )
-      output.buffer = tmp
-    }
     input_end = _out.input_end
 
     if (_out.is_metadata) {
@@ -131,6 +126,13 @@ function brotli(input, output) {
     }
 
     if (meta_block_remaining_len === 0) continue
+
+    if (pos + meta_block_remaining_len > output.buffer.length) {
+      // We need to grow the output buffer to fit the additional data
+      const tmp = new Uint8Array( pos + meta_block_remaining_len )
+      tmp.set( output.buffer )
+      output.buffer = tmp
+    }
 
     if (_out.is_uncompressed) {
       br.bit_pos_ = br.bit_pos_ + 7 & ~7
