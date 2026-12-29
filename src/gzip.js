@@ -104,7 +104,10 @@ export function gunzip(input, output, inputIndex = 0, outputIndex = 0) {
           if (t > input.length) throw new Error('unexpected EOF')
           // copy uncompressed data
           ensureSize(outputIndex + l)
-          out.set(input.subarray(s, t), outputIndex)
+          // write until output is full, same as for compressed blocks
+          if (outputIndex < out.length) {
+            out.set(input.subarray(s, Math.min(t, s + out.length - outputIndex)), outputIndex)
+          }
           outputIndex += l
           pos = t * 8
           continue

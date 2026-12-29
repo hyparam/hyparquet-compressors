@@ -174,6 +174,14 @@ describe('gzip compressor', () => {
     expect(gunzip(input, new Uint8Array(500000))).toEqual(expected)
   })
 
+  it.each([0, 6])('writes until the output is full at level %i', level => {
+    const data = new Uint8Array(200000).map((_, i) => i * i % 251)
+    const input = new Uint8Array(zlib.gzipSync(data, { level }))
+    for (const length of [0, 1, 1000, 65535, 65536, 199999]) {
+      expect(gunzip(input, new Uint8Array(length))).toEqual(data.subarray(0, length))
+    }
+  })
+
   it('rejects a truncated gzip footer', () => {
     const member = zlib.gzipSync(new Uint8Array([1, 2, 3]))
     for (let missing = 1; missing <= 8; missing++) {
