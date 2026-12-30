@@ -1,3 +1,4 @@
+import { Buffer } from 'buffer'
 import fs from 'fs'
 import { parquetRead, toJson } from 'hyparquet'
 import { describe, expect, it } from 'vitest'
@@ -42,6 +43,27 @@ describe('lz4 compressor', () => {
     expect(decompressLz4(block, 0)).toEqual(new Uint8Array(0))
     const framed = Uint8Array.from([0, 0, 0, 0, 0, 0, 0, 1, 0])
     expect(decompressLz4(framed, 0)).toEqual(new Uint8Array(0))
+  })
+
+  it('decodes a raw block that looks like it has a hadoop header', () => {
+    // Token and literals 0xa0 'abc' look like a hadoop output length, and the
+    // next four literals 0, 0, 0, 3 read as a three byte input length.
+    const literals = [97, 98, 99, 0, 0, 0, 3, 0, 0, 0]
+    const block = Uint8Array.from([0xa0, ...literals])
+    expect(decompressLz4Raw(block, 10)).toEqual(Uint8Array.from(literals))
+    expect(decompressLz4(block, 10)).toEqual(Uint8Array.from(literals))
+  })
+
+  it('decodes a raw block of plain encoded strings', () => {
+    // PLAIN byte arrays: a little endian int32 length before each value
+    const plain = []
+    for (let i = 10; i < 50; i++) {
+      plain.push(6, 0, 0, 0, ...Buffer.from(`name${i}`))
+    }
+    // One sequence of 400 literals and no match
+    const block = Uint8Array.from([0xf0, 255, 400 - 15 - 255, ...plain])
+    expect(decompressLz4Raw(block, 400)).toEqual(Uint8Array.from(plain))
+    expect(decompressLz4(block, 400)).toEqual(Uint8Array.from(plain))
   })
 
   it('read lz4 compressed parquet file hadoop_lz4_compressed', async () => {

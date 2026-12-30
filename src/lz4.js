@@ -26,9 +26,9 @@ export function decompressLz4(input, outputLength) {
       if (i === input.length) return output
     }
     if (i < input.length) throw new Error('lz4 not hadoop')
-  } catch (error) {
-    if (error instanceof Error && error.message !== 'lz4 not hadoop') throw error
-    // fallback to basic lz4
+  } catch {
+    // The first bytes of a raw block can look like a plausible hadoop header.
+    // Any failure means it was not hadoop framed, so fallback to basic lz4.
     lz4basic(input, output, 0)
   }
   return output
