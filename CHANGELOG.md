@@ -1,5 +1,8 @@
 # Changelog
 
+## [1.1.6]
+ - Fix snappy returning stale memory when the length header does not match (hysnappy 1.1.2)
+
 ## [1.1.5]
  - Fix lz4 decoding of an empty block (#7)
 
